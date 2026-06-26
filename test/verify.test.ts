@@ -76,4 +76,23 @@ describe("requireUser", () => {
 		await expect(requireUser(reqWith(token), OPTS)).rejects.toBeInstanceOf(Response);
 		await expect(requireUser(reqWith(token), OPTS)).rejects.toMatchObject({ status: 401 });
 	});
+
+	it("throws a 401 Response for a token with no exp claim", async () => {
+		const token = await new SignJWT({ email: "a@b.com", name: "A", scopes: ["read"] })
+			.setProtectedHeader({ alg: "EdDSA", kid: "k1" })
+			.setIssuer(OPTS.issuer).setAudience(OPTS.audience).setSubject("gh|1")
+			.setIssuedAt().sign(privateKey); // deliberately no setExpirationTime
+		await expect(requireUser(reqWith(token), OPTS)).rejects.toBeInstanceOf(Response);
+		await expect(requireUser(reqWith(token), OPTS)).rejects.toMatchObject({ status: 401 });
+	});
+
+	it("throws a 401 Response for a non-EdDSA algorithm", async () => {
+		const secret = new TextEncoder().encode("symmetric-secret-not-the-signing-key");
+		const token = await new SignJWT({ email: "a@b.com", name: "A", scopes: ["read"] })
+			.setProtectedHeader({ alg: "HS256", kid: "k1" })
+			.setIssuer(OPTS.issuer).setAudience(OPTS.audience).setSubject("gh|1")
+			.setIssuedAt().setExpirationTime("15m").sign(secret);
+		await expect(requireUser(reqWith(token), OPTS)).rejects.toBeInstanceOf(Response);
+		await expect(requireUser(reqWith(token), OPTS)).rejects.toMatchObject({ status: 401 });
+	});
 });

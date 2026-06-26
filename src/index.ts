@@ -44,6 +44,11 @@ export async function requireUser(request: Request, opts: VerifyOptions): Promis
 		const { payload } = await jwtVerify(token, getJwks(opts.jwksUrl), {
 			issuer: opts.issuer,
 			audience: opts.audience,
+			// Defense-in-depth: only ever accept EdDSA signatures (the JWKS
+			// publishes EdDSA-only keys) and require an expiry so a token can
+			// never outlive its intended short TTL.
+			algorithms: ["EdDSA"],
+			requiredClaims: ["exp"],
 		});
 		return {
 			sub: String(payload.sub),
