@@ -64,3 +64,9 @@ pnpm install
 pnpm test    # vitest
 pnpm build   # tsup -> dist/
 ```
+
+The compiled `dist/` is **committed** to this repo: consumers install via
+`github:echung32/auth-verify#v1`, and modern pnpm refuses to run a git
+dependency's build script without an `allowBuilds` allowlist entry. Shipping
+prebuilt output keeps the install zero-config. **After changing `src/`, run
+`pnpm build` and commit the updated `dist/` before re-tagging.**
